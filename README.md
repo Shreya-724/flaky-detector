@@ -8,8 +8,6 @@ Finds the tests in your CI that pass and fail on the same code, and alerts your 
 
 > Free-tier hosting: the first dashboard request after a quiet spell can take about a minute to wake the server.
 
-![Dashboard](docs/overview.png)
-
 ## How it works
 
 Your CI uploads a JUnit XML report after each run. flaky-detector scores every test against its last 30 days of history. The strongest signal is a test that both passed and failed on the **same commit**; flip rate and failure rate add to it. A test that fails every time is reported as broken, not flaky. The formula and its weights are documented at the top of [`backend/detector/scoring.py`](backend/detector/scoring.py).
@@ -22,42 +20,6 @@ Your CI uploads a JUnit XML report after each run. flaky-detector scores every t
 - Embeddable SVG status badge for your README
 - Accounts, public or private projects, rotatable CI tokens
 - Interactive OpenAPI docs, and a zero-dependency CLI: `pip install flaky-detector-cli`
-
-## Architecture
-
-```mermaid
-flowchart LR
-    subgraph CI["GitHub Actions - your CI"]
-        direction TB
-        T["pytest --junitxml=report.xml"] --> U["curl or flaky-detector submit"]
-    end
-
-    subgraph VERCEL["Vercel - free"]
-        SPA["React SPA<br/>dashboard, auth, settings"]
-    end
-
-    subgraph RENDER["Render - free web service"]
-        direction TB
-        ING["POST /api/ingest/<br/>project-token auth"]
-        READ["GET /api/projects/:slug/...<br/>public read API"]
-        AUTH["/api/auth/...<br/>JWT, owner-only"]
-        SCORE["scoring and error grouping"]
-        ING --> SCORE
-    end
-
-    DB[("Neon Postgres")]
-    NOTIFY["Slack webhook or SMTP"]
-    CRON["Scheduled workflow<br/>refreshes demo-seed daily"]
-
-    U -->|"JUnit XML + run metadata"| ING
-    SPA -->|"JSON over HTTPS"| READ
-    SPA -->|"JWT"| AUTH
-    SCORE --> DB
-    READ --> DB
-    AUTH --> DB
-    SCORE -.->|"test just turned flaky"| NOTIFY
-    CRON --> DB
-```
 
 ## Tech stack
 
